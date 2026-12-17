@@ -1,150 +1,214 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+/*
+  Design tokens. Source of truth: docs/DESIGN.md.
+  The theme below deliberately removes Tailwind's default palette, type sizes,
+  radii and shadows, so only allowed values can be used.
+*/
 
-/* Adjusted Cold Fusion palette for better text contrast - brighter muted-foreground */
-:root {
-  --background: oklch(0.06 0.02 240);
-  --foreground: oklch(0.98 0 0);
-  --card: oklch(0.1 0.02 240);
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.08 0.02 240);
-  --popover-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.85 0.15 195);
-  --primary-foreground: oklch(0.1 0.02 240);
-  --secondary: oklch(0.15 0.02 240);
-  --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.15 0.015 240);
-  --muted-foreground: oklch(0.8 0 0);
-  --accent: oklch(0.85 0.15 195);
-  --accent-foreground: oklch(0.1 0.02 240);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.2 0.025 240);
-  --input: oklch(0.15 0.02 240);
-  --ring: oklch(0.85 0.15 195);
-  --chart-1: oklch(0.85 0.15 195);
-  --chart-2: oklch(0.75 0.12 200);
-  --chart-3: oklch(0.65 0.1 210);
-  --chart-4: oklch(0.7 0.08 180);
-  --chart-5: oklch(0.8 0.06 160);
-  --radius: 0.75rem;
-  --sidebar: oklch(0.05 0.015 240);
-  --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: oklch(0.85 0.15 195);
-  --sidebar-primary-foreground: oklch(0.1 0.02 240);
-  --sidebar-accent: oklch(0.1 0.02 240);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(0.15 0.02 240);
-  --sidebar-ring: oklch(0.85 0.15 195);
+@theme static {
+  /* Color. One dark stage. "ink" is the background, "signal" is the foreground,
+     "flow" is the accent for text; the particles use the --region-* accents below. */
+  --color-ink: #05070d;
+  --color-signal: #eef1ff;
+  --color-flow: #8c96ff;
+  --color-signal-2: color-mix(in srgb, #eef1ff 86%, #05070d);
+  --color-signal-3: color-mix(in srgb, #eef1ff 74%, #05070d);
+  /* Hairline: decorative only, never used for text */
+  --color-line: color-mix(in srgb, #eef1ff 14%, #05070d);
+
+  /* Type: the only allowed sizes (px) with line heights on the 4px grid */
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 20px;
+  --text-lg--line-height: 28px;
+  --text-xl: 28px;
+  --text-xl--line-height: 32px;
+  --text-2xl: 40px;
+  --text-2xl--line-height: 44px;
+  --text-3xl: 64px;
+  --text-3xl--line-height: 64px;
+  --text-hero: clamp(72px, 12vw, 176px);
+  --text-hero--line-height: 1;
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --font-weight-display: 700;
+
+  /* Shape: no pills, no shadows, no blur */
+  --radius-*: initial;
+  --radius-none: 0;
+  --radius-sm: 4px;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+
+  /* Motion: one curve (fast start, long natural slow-down) */
+  --ease-*: initial;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.dark {
-  --background: oklch(0.06 0.02 240);
-  --foreground: oklch(0.98 0 0);
-  --card: oklch(0.1 0.02 240);
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.08 0.02 240);
-  --popover-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.85 0.15 195);
-  --primary-foreground: oklch(0.1 0.02 240);
-  --secondary: oklch(0.15 0.02 240);
-  --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.15 0.015 240);
-  --muted-foreground: oklch(0.8 0 0);
-  --accent: oklch(0.85 0.15 195);
-  --accent-foreground: oklch(0.1 0.02 240);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.2 0.025 240);
-  --input: oklch(0.15 0.02 240);
-  --ring: oklch(0.85 0.15 195);
-  --chart-1: oklch(0.85 0.15 195);
-  --chart-2: oklch(0.75 0.12 200);
-  --chart-3: oklch(0.65 0.1 210);
-  --chart-4: oklch(0.7 0.08 180);
-  --chart-5: oklch(0.8 0.06 160);
-  --sidebar: oklch(0.05 0.015 240);
-  --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: oklch(0.85 0.15 195);
-  --sidebar-primary-foreground: oklch(0.1 0.02 240);
-  --sidebar-accent: oklch(0.1 0.02 240);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(0.15 0.02 240);
-  --sidebar-ring: oklch(0.85 0.15 195);
-}
+/* Accent by kind of work. Always paired with a text label, so color is never the only signal. */
+.kind-industry { --kind: var(--region-0); }
+.kind-research { --kind: var(--region-4); }
+.kind-project { --kind: var(--region-2); }
+.kind-earlier { --kind: var(--region-3); }
+.text-kind { color: var(--kind); }
+.stroke-kind { stroke: var(--kind); }
+.fill-kind { fill: var(--kind); }
+.group:hover .group-hover-border-kind,
+.group:focus-within .group-hover-border-kind { border-color: var(--kind); }
 
-@theme inline {
-  --font-sans: "Geist", "Geist Fallback";
-  --font-mono: "Geist Mono", "Geist Mono Fallback";
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+/* Hero sequence. The script in layout.tsx sets data-hero="pinned" on <html> when motion is allowed and the
+   screen is wide; the hero section is then tall, its content sticks, and --hp (0 to 1, set by hero-motion.tsx)
+   reveals the name, statement, paragraph and buttons in turn. Otherwise everything is simply visible. */
+.hero { --hp: 1; }
+.hero-cue { display: none; }
+.cue-dot { border-radius: 50%; animation: cue-blink 1.4s ease-in-out infinite; }
+@keyframes cue-blink { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cue-dot { animation: none; } }
+html[data-hero="pinned"] .hero { height: 320dvh; }
+html[data-hero="pinned"] .hero-pin { position: sticky; top: 0; height: 100dvh; }
+html[data-hero="pinned"] .hero-cue { display: flex; opacity: clamp(0, calc(1 - var(--hp) * 40), 1); }
+/* The name arrives as the dots break out into the brain (--intro, 0 to 1, is published by the canvas), so
+   nobody has to scroll to learn whose page this is, and it is never drawn over the clump of dots. */
+html[data-hero="pinned"] { --intro: 0; }
+html[data-hero="pinned"] .hero-r1 { opacity: clamp(0, calc((var(--intro) - 0.3) * 4), 1); translate: 0 calc((1 - clamp(0, (var(--intro) - 0.3) * 4, 1)) * 24px); }
+html[data-hero="pinned"] .hero-r2 { opacity: clamp(0, calc((var(--hp) - 0.42) * 9), 1); translate: 0 calc((1 - clamp(0, (var(--hp) - 0.42) * 9, 1)) * 24px); }
+html[data-hero="pinned"] .hero-r3 { opacity: clamp(0, calc((var(--hp) - 0.56) * 9), 1); translate: 0 calc((1 - clamp(0, (var(--hp) - 0.56) * 9, 1)) * 24px); }
+html[data-hero="pinned"] .hero-r4 { opacity: clamp(0, calc((var(--hp) - 0.7) * 9), 1); translate: 0 calc((1 - clamp(0, (var(--hp) - 0.7) * 9, 1)) * 24px); }
+
+/* Custom cursor (see components/cursor.tsx). The class is added only once a mouse is moving. */
+html.custom-cursor,
+html.custom-cursor * {
+  cursor: none !important;
+}
+.cursor-dot {
+  border-radius: 50%;
+  background: var(--color-signal);
+  transition: opacity 200ms var(--ease-out-expo);
+}
+.cursor-ring {
+  border-radius: 50%;
+  border: 1px solid var(--color-signal);
+  transition: opacity 200ms var(--ease-out-expo);
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  :root {
+    color-scheme: dark;
+    /* WebGL particle colors (read by the canvas) */
+    --cloud-core: #cfd8ff;
+    --cloud-accent: #5b6bff;
+    --cloud-hot: #c9a8ff;
+    /* One accent per brain region. Chosen by search so every pair stays
+       distinguishable under deuteranopia and protanopia (min color distance 31 under deuteranopia and protanopia). */
+    --region-0: #ffd23e;
+    --region-1: #4a5cff;
+    --region-2: #9aa8ff;
+    --region-3: #ff6b6b;
+    --region-4: #5ff0c0;
   }
+
+  html {
+    background: var(--color-ink);
+    color: var(--color-signal-2);
+    scroll-behavior: smooth;
+    scroll-padding-top: 64px;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  /* Film grain: one static texture tile, fixed over the page (no gradients) */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    color: var(--color-signal);
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-flow);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-flow);
+    outline-offset: 4px;
+  }
+
+  a,
+  button {
+    touch-action: manipulation;
   }
 }
 
-/* Custom scrollbar updated to icy cyan theme */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+/* While a diagram is open the page behind it is hidden (and made inert in JS). */
+html[data-explorer="open"] #page-root {
+  opacity: 0;
+  pointer-events: none;
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(34, 211, 238, 0.05);
-  border-radius: 3px;
+/* 2D fallback: flow along an edge, slowing to a stop under reduced motion. */
+.flow-dash {
+  stroke-dasharray: 6 8;
+  animation: flow 1.4s linear infinite;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(34, 211, 238, 0.3);
-  border-radius: 3px;
+@keyframes flow {
+  to {
+    stroke-dashoffset: -28;
+  }
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.5);
-}
+@media (prefers-reduced-motion: reduce) {
+  .flow-dash {
+    animation: none;
+  }
 
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
