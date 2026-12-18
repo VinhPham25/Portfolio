@@ -14,7 +14,7 @@ export function Nav() {
           aria-label="Primary"
           className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6 md:px-8"
         >
-          <a href="#top" className="text-base font-semibold text-signal">
+          <a href="#top" className="text-base font-semibold text-signal transition-colors duration-200 ease-out-expo hover:text-flow">
             {site.name}
           </a>
           <ul className="hidden items-center gap-6 md:flex">

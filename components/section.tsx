@@ -6,12 +6,10 @@ type SectionProps = {
   title: string
   children: React.ReactNode
   className?: string
-  /** Let the content use the full page width (rows with a teaser on the right). */
-  wide?: boolean
 }
 
 // Text sits on the left; the brain, lit in this section's color, sits on the right.
-export function Section({ id, title, children, className = "", wide = false }: SectionProps) {
+export function Section({ id, title, children, className = "" }: SectionProps) {
   const headingId = `${id}-heading`
   return (
     <section id={id} aria-labelledby={headingId} className={`py-32 ${className}`}>
@@ -22,7 +20,7 @@ export function Section({ id, title, children, className = "", wide = false }: S
               {title}
             </h2>
           </Reveal>
-          <div className={`mt-12 ${wide ? "" : "max-w-[720px]"}`}>{children}</div>
+          <div className="mt-12 max-w-[720px]">{children}</div>
         </div>
       </div>
     </section>

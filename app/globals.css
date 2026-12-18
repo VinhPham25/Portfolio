@@ -60,7 +60,6 @@
 .kind-industry { --kind: var(--region-0); }
 .kind-research { --kind: var(--region-4); }
 .kind-project { --kind: var(--region-2); }
-.kind-earlier { --kind: var(--region-3); }
 .text-kind { color: var(--kind); }
 .stroke-kind { stroke: var(--kind); }
 .fill-kind { fill: var(--kind); }
@@ -68,23 +67,67 @@
 .group:focus-within .group-hover-border-kind { border-color: var(--kind); }
 
 /* Hero sequence. The script in layout.tsx sets data-hero="pinned" on <html> when motion is allowed and the
-   screen is wide; the hero section is then tall, its content sticks, and --hp (0 to 1, set by hero-motion.tsx)
-   reveals the name, statement, paragraph and buttons in turn. Otherwise everything is simply visible. */
+   screen is wide; the hero section is then tall and its content sticks while --hp (0 to 1) and --hs (the name's
+   slide, 0 to 1) are published by hero-motion.tsx. Otherwise everything is simply visible. */
 .hero { --hp: 1; }
 .hero-cue { display: none; }
 .cue-dot { border-radius: 50%; animation: cue-blink 1.4s ease-in-out infinite; }
 @keyframes cue-blink { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cue-dot { animation: none; } }
-html[data-hero="pinned"] .hero { height: 320dvh; }
+html[data-hero="pinned"] .hero { height: 200dvh; }
 html[data-hero="pinned"] .hero-pin { position: sticky; top: 0; height: 100dvh; }
 html[data-hero="pinned"] .hero-cue { display: flex; opacity: clamp(0, calc(1 - var(--hp) * 40), 1); }
-/* The name arrives as the dots break out into the brain (--intro, 0 to 1, is published by the canvas), so
-   nobody has to scroll to learn whose page this is, and it is never drawn over the clump of dots. */
-html[data-hero="pinned"] { --intro: 0; }
-html[data-hero="pinned"] .hero-r1 { opacity: clamp(0, calc((var(--intro) - 0.3) * 4), 1); translate: 0 calc((1 - clamp(0, (var(--intro) - 0.3) * 4, 1)) * 24px); }
-html[data-hero="pinned"] .hero-r2 { opacity: clamp(0, calc((var(--hp) - 0.42) * 9), 1); translate: 0 calc((1 - clamp(0, (var(--hp) - 0.42) * 9, 1)) * 24px); }
-html[data-hero="pinned"] .hero-r3 { opacity: clamp(0, calc((var(--hp) - 0.56) * 9), 1); translate: 0 calc((1 - clamp(0, (var(--hp) - 0.56) * 9, 1)) * 24px); }
-html[data-hero="pinned"] .hero-r4 { opacity: clamp(0, calc((var(--hp) - 0.7) * 9), 1); translate: 0 calc((1 - clamp(0, (var(--hp) - 0.7) * 9, 1)) * 24px); }
+
+/* Text the brain's dots write (the name and the section headings) stays hidden until the dots land
+   (components/cloud/cloud-canvas.tsx sets data-scribed). */
+html[data-scribe="on"] [data-scribe]:not([data-scribed]),
+html[data-hero="pinned"] .hero-name:not([data-scribed]) {
+  opacity: 0;
+}
+/* Keep this duration equal to TEXT_FADE in cloud-canvas.tsx. */
+[data-scribe] {
+  transition: opacity 900ms var(--ease-out-expo);
+}
+/* The name starts a little left of center under the brain and slides left as the brain glides right (--hs, 0 to 1). */
+.hero-name {
+  translate: calc(var(--name-shift, 0px) * (1 - var(--hs, 1))) calc(var(--name-drop, 0px) * (1 - var(--hs, 1)));
+  scale: calc(0.78 + 0.22 * (1 - var(--hs, 1)));
+  transform-origin: left bottom;
+}
+/* One sweep uncovers the statement, paragraph, buttons and the Now strip together, with a thin bright line at its
+   edge. It runs on a timer once the hero sets data-text, so every word is readable at the same moment. */
+@property --r {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+html[data-hero="pinned"] .hero-text {
+  --r: 0;
+  position: relative;
+  clip-path: inset(-8px calc((1 - var(--r)) * (100% + 16px) - 8px) -8px -8px);
+  transition: --r 700ms var(--ease-out-expo);
+}
+html[data-hero="pinned"] .hero[data-text] .hero-text {
+  --r: 1;
+}
+html[data-hero="pinned"] .hero-text::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--r) * 100% - 2px);
+  width: 2px;
+  background: var(--color-flow);
+  opacity: calc(clamp(0, calc(var(--r) * 12), 1) * clamp(0, calc((1 - var(--r)) * 12), 1));
+  pointer-events: none;
+}
+/* The dots draw each section heading, so its wrapper's own slide-and-fade is switched off (otherwise the text is
+   still sliding in after the dots have landed). */
+div:has(> h2[data-scribe]) {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
 
 /* Custom cursor (see components/cursor.tsx). The class is added only once a mouse is moving. */
 html.custom-cursor,
@@ -116,6 +159,10 @@ html.custom-cursor * {
     --region-2: #9aa8ff;
     --region-3: #ff6b6b;
     --region-4: #5ff0c0;
+    /* About: a brighter cobalt than --region-1, so the lit patch reads against the blue brain. Measured under
+       color-blind simulation: min distance to the other section colors 44 (normal), 43 (deuteranopia),
+       35 (protanopia). */
+    --region-about: #2f6bff;
   }
 
   html {

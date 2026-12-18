@@ -33,16 +33,16 @@ export function About() {
         </blockquote>
       </Reveal>
 
-      <dl className="mt-16 space-y-6">
+      <div className="mt-16 space-y-6">
         {skills.map((s, i) => (
           <Reveal key={s.group} delay={i * 100}>
-            <div className="grid grid-cols-12 gap-x-6 border-t border-line pt-6">
+            <dl className="grid grid-cols-12 gap-x-6 border-t border-line pt-6">
               <dt className="col-span-12 text-sm text-signal-3 sm:col-span-3">{s.group}</dt>
               <dd className="col-span-12 text-base text-signal-2 sm:col-span-9">{s.items.join(", ")}</dd>
-            </div>
+            </dl>
           </Reveal>
         ))}
-      </dl>
+      </div>
     </Section>
   )
 }

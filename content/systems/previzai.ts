@@ -2,16 +2,19 @@ import type { System } from "../types"
 
 const system: System = {
   id: "previz-ai",
-  kind: "earlier",
+  kind: "project",
   title: "PreVizAI",
   org: "HackGT hackathon",
+  dates: "Oct 2025",
   current: false,
   summary:
     "Voice-first patient intake that reads the patient's records and hands the doctor a clinical report.",
-  bullets: [
-    "A history-aware intake chatbot connected to electronic medical records, with a three-layer clinical report and a Neo4j knowledge graph on the doctor's dashboard",
-  ],
+  story:
+    "PreVizAI is a voice-first patient intake we built at HackGT so a doctor can read the patient's story before the visit starts. A history-aware chatbot connected to the patient's electronic medical records asks follow-up questions by voice, with Whisper transcribing the answers. It turns the conversation into a three-layer clinical report and a Neo4j knowledge graph that appear on the doctor's dashboard.",
   tech: ["OpenAI GPT-4", "Whisper", "Cedar OS", "Neo4j", "Flask", "Next.js"],
+  links: [
+    { label: "Repository", href: "https://github.com/VinhPham25/PreVizAI" },
+  ],
   diagram: {
     nodes: [
       { id: "voice", label: "Patient voice", group: "input", icon: "mic" },

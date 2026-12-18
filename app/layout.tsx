@@ -16,14 +16,25 @@ const mono = Geist_Mono({
   display: "swap",
 })
 
+const description =
+  "Vinh Pham is a computer science student at Georgia Tech building machine learning systems for brain signals, education and production software."
+
+// On Vercel the production domain is provided at build time; locally it falls back to localhost.
+const base = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000"
+
 export const metadata: Metadata = {
+  metadataBase: new URL(base),
   title: site.name,
-  description:
-    "Vinh Pham is a computer science student at Georgia Tech building machine learning systems for brain signals, education and production software.",
+  description,
+  alternates: { canonical: "/" },
+  openGraph: { title: site.name, description, type: "website", siteName: site.name },
+  twitter: { card: "summary_large_image", title: site.name, description },
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0b0d0c", // design-check-ignore: metadata cannot use CSS variables
+  themeColor: "#05070d", // design-check-ignore: metadata cannot use CSS variables
   colorScheme: "dark",
 }
 
@@ -40,6 +51,19 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html:
               "if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&matchMedia('(min-width: 768px)').matches)document.documentElement.dataset.hero='pinned'",
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Person",
+              name: site.name,
+              jobTitle: "Computer science student",
+              affiliation: { "@type": "CollegeOrUniversity", name: "Georgia Institute of Technology" },
+              sameAs: [site.links.linkedin, site.links.github],
+            }),
           }}
         />
       </head>

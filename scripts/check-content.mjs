@@ -21,7 +21,7 @@ for (const name of ["education", "skills", "about"]) {
 }
 
 // ---- Structure
-const KINDS = new Set(["industry", "research", "project", "earlier"])
+const KINDS = new Set(["industry", "research", "project"])
 const GROUPS = new Set(["input", "process", "model", "store", "output"])
 const ids = new Set()
 for (const { file, data: s } of systems) {
@@ -30,14 +30,21 @@ for (const { file, data: s } of systems) {
   ids.add(s.id)
   if (!KINDS.has(s.kind)) err(at, `bad kind "${s.kind}"`)
   for (const k of ["title", "org", "summary"]) if (!s[k]) err(at, `missing ${k}`)
-  if (!s.bullets?.length) err(at, "needs at least one bullet")
+  if (!s.story) err(at, "missing story")
+  else {
+    const sentences = s.story.split(/(?<=[.!?])\s+/).length
+    const words = s.story.split(/\s+/).length
+    if (sentences > 4) err(at, `story has ${sentences} sentences (max 4)`)
+    if (words > 125) err(at, `story is ${words} words (max 125)`)
+  }
+  for (const l of s.links ?? []) if (!/^https:\/\//.test(l.href)) err(at, `link "${l.label}" must be an https URL`)
   if (!s.tech?.length) err(at, "needs tech list")
   if (s.metric && (!s.metric.value || !s.metric.label)) err(at, "metric needs value and label")
   if (s.summary && s.summary.length > 140) err(at, `summary is ${s.summary.length} chars (max 140)`)
 
   const d = s.diagram
   if (!d) {
-    if (s.kind !== "earlier") err(at, "non-earlier systems need a diagram")
+    err(at, "needs a diagram")
     continue
   }
   const nodeIds = new Set()
@@ -87,7 +94,7 @@ if (existsSync(contentPath)) {
   const tok = (t) => [...t.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => m[0].replace(/,+$/, ""))
   const known = new Set(tok(readFileSync(contentPath, "utf8")))
   for (const [where, text] of strings)
-    for (const n of tok(text)) if (!known.has(n)) err(where, `number "${n}" not found in docs/CONTENT.md: "${text.slice(0, 70)}"`)
+    for (const n of /^https?:\/\//.test(text) ? [] : tok(text)) if (!known.has(n)) err(where, `number "${n}" not found in docs/CONTENT.md: "${text.slice(0, 70)}"`)
 } else {
   console.log("note: docs/CONTENT.md not found, skipping number check")
 }

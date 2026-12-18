@@ -12,9 +12,8 @@ const system: System = {
   metric: { value: "85%+", label: "lower query and bulk-edit latency" },
   summary:
     "A new retrieval pipeline and CI/CD for an inventory platform managing 122,000+ client subscriptions.",
-  bullets: [
-    "Led end-to-end modernization of the inventory platform's architecture and CI/CD, designing a parallelized two-pass search-tree retrieval pipeline with Redis caching, cutting the database query and bulk-edit latency of 122,000+ client subscriptions by 85%+",
-  ],
+  story:
+    "The inventory platform manages 122,000+ client subscriptions in a hierarchy, where a change at one level applies to everything beneath it, and loading the whole system took 10 to 12 seconds. I redesigned retrieval as a parallelized two-pass search tree with Redis caching, so queries and bulk edits follow the hierarchy's own structure. I also moved deployment onto AWS so every release passes all checks before it ships. Query and bulk-edit latency dropped by 85%+, and the full system now loads in under 2 seconds.",
   tech: ["C#", "Python", "SQL", "Redis", "Terraform", "AWS", "Docker"],
   diagram: {
     nodes: [

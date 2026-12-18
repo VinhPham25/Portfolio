@@ -142,12 +142,12 @@ export type CloudData = {
 
 // Career regions. The brain stands for one mind, and each section of the page owns a patch of it: not the
 // anatomical lobes, just five areas spread over the side view (z is front to back, y is up), one per
-// section: Now, Systems, Earlier Work, Education, About. A patch is whatever is nearest one of these
+// section: Industry, Research, Projects, Education, About. A patch is whatever is nearest one of these
 // seeds, with a slow wobble on the border so the edges look organic rather than ruled.
 export const PATCHES = [
-  { id: "now", seed: [0.55, 0.5] },
-  { id: "systems", seed: [-0.45, 0.55] },
-  { id: "earlier", seed: [0.5, -0.05] },
+  { id: "industry", seed: [0.55, 0.5] },
+  { id: "research", seed: [-0.45, 0.55] },
+  { id: "projects", seed: [0.5, -0.05] },
   { id: "education", seed: [-0.55, -0.1] },
   { id: "about", seed: [0.02, 0.18] },
 ] as const

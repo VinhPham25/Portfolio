@@ -11,9 +11,8 @@ const system: System = {
   current: false,
   summary:
     "A dashboard that turns meeting transcripts into go-to-market insights for private-equity portfolio firms.",
-  bullets: [
-    "Architected a Django/PostgreSQL dashboard that converts transcripts into go-to-market growth insights for private-equity portfolio firms, using AI agents and SWOT-based scoring to automate bottleneck detection for C-suite strategic deployments",
-  ],
+  story:
+    "Private-equity portfolio firms generate a steady stream of meeting transcripts, and the growth insights inside them are hard to pull out by hand, so I architected a dashboard that does it automatically. Django and PostgreSQL store and serve the transcripts, and any number of new ones can be added. AI agents read each transcript and score it with a SWOT framework to flag growth bottlenecks. The result is a go-to-market view that C-suite teams can use in strategic deployments without reading every transcript themselves.",
   tech: ["Python", "Django", "PostgreSQL", "React", "AI agents"],
   diagram: {
     nodes: [

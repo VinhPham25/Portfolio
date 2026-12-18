@@ -9,15 +9,17 @@ const system: System = {
   dates: "Aug 2025 – Present",
   location: "Atlanta, GA",
   current: true,
-  metric: { value: "20k+", label: "Georgia Tech students served" },
+  metric: { value: "20k+", label: "expected Georgia Tech users" },
   summary:
     "A learning platform that turns course PDFs into interactive knowledge-graph study paths.",
-  bullets: [
-    "Led deployment of an AI learning platform for 20k+ GT students, turning PDFs into interactive knowledge-graph study paths; coordinated architecture across 5 teams and partnered with GT's College of Computing to integrate faculty course materials",
-    "Built a multimodal PDF-to-GraphRAG pipeline using pdfplumber, OCR, and LLM image processing to extract concepts into Neo4j; combined OpenAI embeddings, parallel extraction, and structured graph updates to generate study paths ~50× faster",
-  ],
+  story:
+    "SmartPathAI turns course PDFs into interactive knowledge-graph study paths, and it is built for GT's 20k+ students. I led it, coordinating architecture across 5 teams and partnering with the College of Computing to bring in faculty course materials. I built the multimodal pipeline that extracts each PDF's concepts into Neo4j using pdfplumber, OCR and LLM image processing. Having the LLM generate JSON, which it does far more reliably than Cypher, and converting it with parallel extraction made study-path generation about 50x faster than the first version.",
   tech: ["Python", "Neo4j", "GraphRAG", "OpenAI", "OCR"],
-  links: [{ label: "Live site", href: "https://smart-path-ai-roan.vercel.app/" }],
+  links: [
+    { label: "Live site", href: "https://smart-path-ai-roan.vercel.app/" },
+    { label: "Web app repository", href: "https://github.com/VinhPham25/Smart-Path-AI/tree/save-chat-history" },
+    { label: "AI server repository", href: "https://github.com/VinhPham25/smartpathai-aiserver" },
+  ],
   diagram: {
     nodes: [
       { id: "pdfs", label: "Course PDFs", group: "input", icon: "document" },

@@ -145,13 +145,7 @@ export function ExplorerDialog({ systems }: { systems: System[] }) {
             </div>
           ) : null}
 
-          <ul className="mt-8 space-y-4">
-            {system.bullets.map((b) => (
-              <li key={b} className="text-sm text-signal-2">
-                {b}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-8 text-sm leading-relaxed text-signal-2">{system.story}</p>
 
           <p className="mt-8 text-sm text-signal-3">{system.tech.join(", ")}</p>
 

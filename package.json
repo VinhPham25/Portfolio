@@ -11,16 +11,12 @@
     "check:content": "node scripts/check-content.mjs"
   },
   "dependencies": {
-    "@react-three/drei": "10.7.7",
     "@react-three/fiber": "9.4.2",
     "@vercel/analytics": "1.3.1",
-    "clsx": "^2.1.1",
-    "framer-motion": "12.23.26",
     "lucide-react": "^0.454.0",
-    "next": "16.0.10",
+    "next": "16.5.3",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "tailwind-merge": "^3.3.1",
     "three": "0.182.0"
   },
   "devDependencies": {
@@ -33,7 +29,6 @@
     "eslint-config-next": "^16.5.2",
     "postcss": "^8.5",
     "tailwindcss": "^4.1.9",
-    "tw-animate-css": "1.3.3",
     "typescript": "^5"
   }
 }

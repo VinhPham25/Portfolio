@@ -12,10 +12,8 @@ const system: System = {
   metric: { value: "6D", label: "gesture vectors from live EMG" },
   summary:
     "An unsupervised model that turns muscle signals into hand gestures for a prosthetic arm.",
-  bullets: [
-    "Designed an unsupervised autoencoder pipeline mapping live EMG signals to 6D gesture vectors for prosthetic arm control",
-    "Developed computer vision gesture tracking dashboard via OpenCV/Mediapipe, to offer ground truth labels for model training",
-  ],
+  story:
+    "Team Limbo's prosthetic arm needs to know what hand movement its wearer intends, so I built the AI that turns muscle signals into gestures. An unsupervised autoencoder maps live 2-channel EMG to 6D gesture vectors (five finger curls and a thumb angle) that drive the arm. To give the model something to learn and check against, I built a computer-vision dashboard with OpenCV and MediaPipe that tracks the hand and supplies ground-truth labels. The result is gesture control running live from just two sensors.",
   tech: ["Python", "TensorFlow", "OpenCV", "MediaPipe", "NumPy"],
   diagram: {
     nodes: [

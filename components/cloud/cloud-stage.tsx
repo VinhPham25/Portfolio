@@ -15,7 +15,7 @@ export function CloudStage() {
   if (!supported) return null
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 max-md:opacity-40">
       <CloudCanvas onReady={() => setReady(true)} />
       <p
         className={`absolute right-8 bottom-8 font-mono text-xs text-signal-3 transition-opacity duration-400 ease-out-expo ${

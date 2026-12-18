@@ -12,10 +12,8 @@ const system: System = {
   metric: { value: "80%", label: "faster RAG pipeline" },
   summary:
     "A robot that listens to a conversation and draws the concept as a diagram.",
-  bullets: [
-    "Developed an AI-powered robot that translates speech into Mermaid diagrams for concept visualization and discussion, using dual-LLM prompting to automate diagram generation and produce consistent G-code syntax for reliable robotic motor control",
-    "Optimized RAG pipeline runtime by 80% via multithreading, enabling real-time demo performance for executive capstone review",
-  ],
+  story:
+    "The goal was to make a spoken conversation visible, so I built a robot that listens to people talk through an idea and draws it as a diagram. Whisper transcribes the speech, one LLM prompt turns it into a Mermaid diagram, and a second writes consistent G-code to drive the motors. I multithreaded the RAG pipeline behind it, cutting its runtime by 80%, from 5 minutes to about 50 to 60 seconds. The full speech-to-drawing run now takes 2 to 3 minutes, with processing under a minute, fast enough for the executive capstone demo.",
   tech: ["Python", "C", "OpenAI", "Whisper"],
   diagram: {
     nodes: [

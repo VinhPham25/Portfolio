@@ -14,7 +14,7 @@ export type DiagramNode = {
 
 export type DiagramEdge = { from: string; to: string; label?: string }
 
-export type SystemKind = "industry" | "research" | "project" | "earlier"
+export type SystemKind = "industry" | "research" | "project"
 
 export type Diagram = { nodes: DiagramNode[]; edges: DiagramEdge[] }
 
@@ -36,7 +36,10 @@ export type System = {
   metric?: { value: string; label: string }
   /** One plain sentence for the index row. */
   summary: string
-  bullets: string[]
+  /** The expanded description, shown in the dialog: a short narrative of the goal, the work and the result. */
+  story: string
+  /** Text of the link that opens the diagram. Defaults to "View Architecture". */
+  diagramLabel?: string
   tech: string[]
   links?: { label: string; href: string }[]
   diagram?: Diagram

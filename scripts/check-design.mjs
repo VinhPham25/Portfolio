@@ -45,7 +45,6 @@ const report = (kind, file, line, msg, text) => {
 }
 
 for (const file of files) {
-  if (file.startsWith("app/type-test") || file.startsWith("app/mockup") || file.startsWith("components/mockup")) continue // scratch pages, deleted before launch
   if (file.endsWith("shaders.ts")) continue // GLSL, not class names
   const isCss = file.endsWith(".css")
   readFileSync(file, "utf8").split("\n").forEach((text, i) => {

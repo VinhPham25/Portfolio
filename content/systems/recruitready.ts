@@ -2,17 +2,20 @@ import type { System } from "../types"
 
 const system: System = {
   id: "recruit-ready",
-  kind: "earlier",
+  kind: "project",
   title: "RecruitReady",
   org: "Personal project",
+  dates: "Nov 2025",
   current: false,
   metric: { value: "30 FPS", label: "pose tracking on 33 body landmarks" },
   summary:
     "Interview practice with real-time AI feedback on body language and speech.",
-  bullets: [
-    "Tracks 33 body landmarks at 30 FPS with MediaPipe and OpenCV, analyzes speech with Whisper, and returns structured feedback from concurrent Gemini agents over Socket.IO",
-  ],
+  story:
+    "RecruitReady is interview practice that tells you how you come across, as you answer. MediaPipe and OpenCV track 33 body landmarks at 30 FPS from the camera, while Whisper transcribes speech from the microphone. Concurrent Gemini agents turn both into structured feedback on body language and speech, streamed back over Socket.IO, so you get coaching while the answer is still fresh.",
   tech: ["MediaPipe", "OpenCV", "Whisper", "Gemini", "FastAPI", "Socket.IO", "Next.js"],
+  links: [
+    { label: "Repository", href: "https://github.com/VinhPham25/RecruitReady" },
+  ],
   diagram: {
     nodes: [
       { id: "camera", label: "Camera", group: "input", icon: "camera" },

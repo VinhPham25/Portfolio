@@ -13,10 +13,11 @@ export const site = {
     "Computer science at Georgia Tech. Research on brain signals and on LLMs for education, and production systems at Cox, Cortado Group and Dell.",
 } as const
 
+// Now lives in the hero, so it has no entry here.
 export const nav = [
-  { href: "#now", label: "Now" },
-  { href: "#systems", label: "Systems" },
-  { href: "#earlier", label: "Earlier" },
+  { href: "#industry", label: "Industry" },
+  { href: "#research", label: "Research" },
+  { href: "#projects", label: "Projects" },
   { href: "#education", label: "Education" },
   { href: "#about", label: "About" },
   { href: "#contact", label: "Contact" },

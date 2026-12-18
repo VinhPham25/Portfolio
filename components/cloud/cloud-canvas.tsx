@@ -6,7 +6,19 @@ import * as THREE from "three"
 import { allSystems } from "@/content"
 import { PATCHES, createDiagramBuffers, fillDiagram, generateCloud } from "@/lib/cloud"
 import { explorer } from "@/lib/explorer-store"
-import { backdropFragment, backdropVertex, dustFragment, dustVertex, fragmentShader, streakFragment, streakVertex, vertexShader } from "./shaders"
+import {
+  backdropFragment,
+  backdropVertex,
+  dustFragment,
+  dustVertex,
+  fragmentShader,
+  scribeFragment,
+  scribeVertex,
+  streakFragment,
+  streakVertex,
+  vertexShader,
+} from "./shaders"
+import { sampleGlyphs, textBox, type GlyphSample } from "./glyphs"
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
@@ -24,7 +36,7 @@ const SIDE = -Math.PI / 2 // side view of the brain
 
 // Sections the journey follows, in order. Stop 0 is the hero (whole brain); stop i
 // is the region shown while section i is on screen.
-const SECTION_IDS = ["now", "systems", "earlier", "education", "about", "contact"] as const
+const SECTION_IDS = ["industry", "research", "projects", "education", "about", "contact"] as const
 
 type Stop = {
   /** Brain-space point to bring to the screen target. */
@@ -48,9 +60,9 @@ const lean = (c: readonly [number, number, number], k = 0.5): [number, number, n
 
 const STOPS: Stop[] = [
   { center: BRAIN_C, rotY: SIDE, rotX: 0.1, scale: 1.0, sx: 0, sy: 0.17 }, // hero: small, whole outline visible; grows as you scroll
-  { center: lean([0, 0.5, 0.55]), rotY: SIDE + 0.45, rotX: 0.08, scale: 1.2, sx: 0.27, sy: 0 }, // Now
-  { center: lean([0, 0.55, -0.45]), rotY: SIDE - 0.4, rotX: 0.2, scale: 1.2, sx: 0.27, sy: 0 }, // Systems
-  { center: lean([0, -0.05, 0.5]), rotY: SIDE + 0.25, rotX: -0.12, scale: 1.25, sx: 0.27, sy: 0 }, // Earlier Work
+  { center: lean([0, 0.5, 0.55]), rotY: SIDE + 0.45, rotX: 0.08, scale: 1.2, sx: 0.27, sy: 0 }, // Industry
+  { center: lean([0, 0.55, -0.45]), rotY: SIDE - 0.4, rotX: 0.2, scale: 1.2, sx: 0.27, sy: 0 }, // Research
+  { center: lean([0, -0.05, 0.5]), rotY: SIDE + 0.25, rotX: -0.12, scale: 1.25, sx: 0.27, sy: 0 }, // Projects
   { center: lean([0, -0.1, -0.55]), rotY: SIDE - 0.5, rotX: -0.05, scale: 1.25, sx: 0.27, sy: 0 }, // Education
   { center: lean([0, 0.18, 0.02]), rotY: SIDE + 0.1, rotX: 0.15, scale: 1.3, sx: 0.27, sy: 0 }, // About
   { center: BRAIN_C, rotY: SIDE + 0.3, rotX: 0.1, scale: 1.2, sx: 0.27, sy: 0 }, // contact: whole brain
@@ -59,6 +71,11 @@ const STOPS: Stop[] = [
 // Hero stop at the end of the pinned stretch, and the live blend between the two. Both are filled in
 // from the window size (see measure below).
 const HERO_B: Stop = { ...STOPS[0] }
+// The brain forms large (A), then eases up and a little smaller (A2) as it lets go of the dots that write
+// the name underneath it.
+const HERO_A = { scale: 1, sy: 0, scale2: 1, sy2: 0 }
+// Part of the pinned stretch in which the brain glides right (same window as the name, see components/hero-motion.tsx).
+const HERO_SLIDE = [0.3, 0.75] as const
 const HERO_NOW: Stop = { ...STOPS[0] }
 
 // Colors come from the CSS tokens in globals.css, the single source of truth.
@@ -67,8 +84,86 @@ function tokenColor(name: string): THREE.Color {
   return new THREE.Color(raw || "white")
 }
 
+// Things the brain's dots write or draw, in page order: the name, each section heading, the portrait and the
+// email (headline metrics are deliberately left as plain text). Dots leave from the patch of the section the target sits in (-1: the whole brain).
+// Each target is drawn once, the first time it comes into view.
+type ScribeTarget = { el: HTMLElement; patch: number; hero: boolean }
+function findTargets(): ScribeTarget[] {
+  const out: ScribeTarget[] = []
+  const add = (el: Element | null, patch: number) => {
+    if (el instanceof HTMLElement) out.push({ el, patch, hero: el.id === "hero-heading" })
+  }
+  add(document.querySelector("#hero-heading"), -1)
+  add(document.querySelector("#industry-heading"), 0)
+  add(document.querySelector("#research-heading"), 1)
+  add(document.querySelector("#projects-heading"), 2)
+  add(document.querySelector("#education-heading"), 3)
+  add(document.querySelector("#about-heading"), 4)
+  add(document.querySelector("#contact-heading"), -1)
+  add(document.querySelector('#contact a[href^="mailto:"]'), -1)
+  return out
+}
+const SCRIBE_MAX = 5000
+const LANES = 2
+const SCRIBE_DUR = 1.15 // seconds each dot spends in flight
+const SCRIBE_SPREAD = 0.55 // seconds between the first letter and the last
+// Headings, the portrait and the email play slower than the hero name, so you can see what is happening.
+// Seconds the real text takes to fade in as the dots fade out (keep equal to the opacity transition in globals.css).
+const TEXT_FADE = 0.9
+const SLOW_DUR = 1.75
+const SLOW_SPREAD = 0.9
+// Where on screen (fraction of the window height from the top) a target starts drawing and where it is done.
+// Drawing follows the scroll between these two points (and runs on its own timer if you stop scrolling), with the
+// letters landing about three quarters of the way through, so the text appears at about 62% down the screen.
+const DRAW_START = 0.9
+const DRAW_DONE = 0.53
+
+type ScribeBuffers = { start: Float32Array; end: Float32Array; ctrl: Float32Array; rnd: Float32Array }
+
+// Plan one flight: each dot leaves a brain particle (from the section's patch) and lands on a letter.
+function fillScribe(
+  out: ScribeBuffers,
+  glyphs: GlyphSample,
+  brain: Float32Array,
+  pool: number[] | null,
+  world: THREE.Matrix4,
+  spread: number,
+  W: number,
+  H: number,
+  kpx: number,
+) {
+  const npts = glyphs.pts.length / 2
+  const n = Math.min(SCRIBE_MAX, Math.max(400, Math.round(npts * 1.15)))
+  const v = new THREE.Vector3()
+  const count = brain.length / 3
+  for (let i = 0; i < SCRIBE_MAX; i++) {
+    if (i >= n) {
+      out.rnd[i * 3 + 1] = -1 // unused this time
+      continue
+    }
+    const j = Math.floor(Math.random() * npts)
+    const ex = glyphs.pts[j * 2] + (i >= npts ? (Math.random() - 0.5) * 1.5 : 0)
+    const ey = glyphs.pts[j * 2 + 1] + (i >= npts ? (Math.random() - 0.5) * 1.5 : 0)
+    const bi = pool ? pool[Math.floor(Math.random() * pool.length)] : Math.floor(Math.random() * count)
+    v.set(brain[bi * 3], brain[bi * 3 + 1], brain[bi * 3 + 2]).applyMatrix4(world)
+    const wxE = (ex - W / 2) * kpx
+    const wyE = -(ey - H / 2) * kpx
+    out.start.set([v.x, v.y, v.z], i * 3)
+    out.end.set([wxE, wyE, 0], i * 3)
+    // Each path bows up and to one side, so the stream reads as poured rather than shot.
+    out.ctrl.set([(v.x + wxE) / 2 + (Math.random() - 0.5) * 1.2, (v.y + wyE) / 2 + 0.25 + Math.random() * 0.6, (Math.random() - 0.3) * 0.8], i * 3)
+    // Letters are written left to right.
+    const along = (ex - glyphs.left) / Math.max(1, glyphs.width)
+    out.rnd.set([along * spread + Math.random() * 0.18, Math.random(), Math.random()], i * 3)
+  }
+}
+
 // A system opened from the page takes the accent of its kind of work (same as the page text).
-const KIND_REGION = { industry: 0, research: 4, project: 2, earlier: 3 } as const
+// Brain regions (see REGION_TOKEN): 0 industry, 1 research, 2 projects, 3 education, 4 about.
+const KIND_REGION = { industry: 0, research: 1, project: 2 } as const
+// The color token each region uses, chosen so a section is lit in the same color as its rows
+// (industry yellow, research mint, projects lavender, education coral, about cobalt blue).
+const REGION_TOKEN = ["--region-0", "--region-4", "--region-2", "--region-3", "--region-about"] as const
 const kindOf = new Map(allSystems.map((s) => [s.id, s.kind]))
 const regionOfSystem = (id: string) => KIND_REGION[kindOf.get(id) ?? "project"]
 
@@ -85,7 +180,6 @@ function Particles({ onReady }: { onReady: () => void }) {
   const clock = useRef(0)
   const intro = useRef(0)
   const idle = useRef(0)
-  const published = useRef(-1)
   const lastPatch = useRef(-1)
   const arrive = useRef(0)
   const builtVersion = useRef(-1)
@@ -95,6 +189,48 @@ function Particles({ onReady }: { onReady: () => void }) {
     invalidate()
   }, [diagram, invalidate])
   const tops = useRef<number[]>([])
+  const traceT = useRef(0)
+  const settle = useRef(0)
+  // Scribe: two lanes, so a heading and the picture or metric under it can be drawn at the same time.
+  // Each lane holds the target it is drawing; done holds every target already drawn.
+  const lanes = useRef(Array.from({ length: LANES }, () => ({ el: null as HTMLElement | null, t0: 0, left: 0, top: 0, arrive: 0, paced: false })))
+  const done = useRef(new Set<HTMLElement>())
+  const targets = useRef<ScribeTarget[]>([])
+  // Signal between sections: a spark runs across the brain from the old patch to the new one, then ripples.
+  const fire = useRef({ t: 1, on: 0, pending: false })
+  // Click: a shockwave from the point clicked.
+  const click = useRef({ pending: false, amount: 0 })
+  const laneGeo = useRef<(THREE.BufferGeometry<THREE.NormalOrGLBufferAttributes> | null)[]>([])
+  const laneMat = useRef<(THREE.ShaderMaterial | null)[]>([])
+  const laneData = useMemo(
+    () =>
+      Array.from({ length: LANES }, () => ({
+        start: new Float32Array(SCRIBE_MAX * 3),
+        end: new Float32Array(SCRIBE_MAX * 3),
+        ctrl: new Float32Array(SCRIBE_MAX * 3),
+        rnd: new Float32Array(SCRIBE_MAX * 3).map((_, i) => (i % 3 === 1 ? -1 : 0)),
+      })),
+    [],
+  )
+  const laneUniforms = useMemo(
+    () =>
+      Array.from({ length: LANES }, () => ({
+        uT: { value: 0 },
+        uFade: { value: 1 },
+        uOffset: { value: new THREE.Vector3() },
+        uPixelRatio: { value: 1 },
+        uDur: { value: SCRIBE_DUR },
+        uColor: { value: new THREE.Color() },
+        uWhite: { value: new THREE.Color() },
+      })),
+    [],
+  )
+  // Brain particles grouped by patch, so a heading's dots can leave from its own region.
+  const byPatch = useMemo(() => {
+    const lists: number[][] = [[], [], [], [], []]
+    for (let i = 0; i < cloud.region.length; i++) lists[cloud.region[i]].push(i)
+    return lists
+  }, [cloud])
   const backdrop = useRef<THREE.ShaderMaterial>(null)
   const dust = useRef<THREE.ShaderMaterial>(null)
   const streak = useRef<THREE.ShaderMaterial>(null)
@@ -167,6 +303,15 @@ function Particles({ onReady }: { onReady: () => void }) {
       uArrive: { value: 0 },
       uArriveCenter: { value: new THREE.Vector3() },
       uRegionColor: { value: [0, 1, 2, 3, 4].map(() => new THREE.Color()) },
+      uTrace: { value: 0 },
+      uFireA: { value: new THREE.Vector2() },
+      uFireB: { value: new THREE.Vector2() },
+      uFireT: { value: 0 },
+      uFireOn: { value: 0 },
+      uClick: { value: 0 },
+      uClickCenter: { value: new THREE.Vector3(9, 9, 9) },
+      uVisW: { value: 8 },
+      uTraceY: { value: 0 },
       uDiagramTint: { value: new THREE.Color() },
       uDiagramMix: { value: 0 },
       uCore: { value: new THREE.Color() },
@@ -185,6 +330,8 @@ function Particles({ onReady }: { onReady: () => void }) {
       uGlowAmt: { value: 0.2 },
       uAspect: { value: 1.6 },
       uTime: { value: 0 },
+      uGrid: { value: 0 },
+      uRes: { value: new THREE.Vector2(1, 1) },
     }),
     [uniforms],
   )
@@ -199,12 +346,19 @@ function Particles({ onReady }: { onReady: () => void }) {
     uniforms.uCore.value.copy(tokenColor("--cloud-core"))
     uniforms.uAccent.value.copy(tokenColor("--cloud-accent"))
     uniforms.uHot.value.copy(tokenColor("--cloud-hot"))
-    uniforms.uRegionColor.value.forEach((c, i) => c.copy(tokenColor(`--region-${i}`)))
+    uniforms.uRegionColor.value.forEach((c, i) => c.copy(tokenColor(REGION_TOKEN[i])))
+    laneUniforms.forEach((lu) => lu.uWhite.value.copy(tokenColor("--color-signal")))
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const html = document.documentElement
     const sync = () => {
       reduced.current = mq.matches
       if (mq.matches) intro.current = 1
+      // Texts the dots will write stay hidden until written (see globals.css). Not with reduced motion.
+      if (mq.matches) delete html.dataset.scribe
+      else html.dataset.scribe = "on"
+      if (targets.current.length === 0) targets.current = findTargets()
+      for (const tg of targets.current) tg.el.setAttribute("data-scribe", "")
       invalidate()
     }
     sync()
@@ -220,6 +374,13 @@ function Particles({ onReady }: { onReady: () => void }) {
       pointer.current.active = 0
     }
     window.addEventListener("pointermove", move, { passive: true })
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0 || explorer.get().activeId) return
+      if ((e.target as Element | null)?.closest?.("a, button, input, textarea, [role='dialog']")) return
+      move(e)
+      click.current.pending = true
+    }
+    window.addEventListener("pointerdown", down, { passive: true })
     document.documentElement.addEventListener("pointerleave", leave)
 
     // Measure where each section starts when layout changes, not on every frame.
@@ -237,14 +398,19 @@ function Particles({ onReady }: { onReady: () => void }) {
       const fitW = (0.92 * vw) / (0.54 * vh)
       const topSy = (sc: number) => (vh / 2 - (64 + gap + 0.25 * vh * sc)) / vh
       const scaleA = Math.min(1.6, fitH, fitW)
-      const scaleB = Math.min(1.05, fitH, fitW)
-      STOPS[0].scale = scaleA
       STOPS[0].sx = 0
-      STOPS[0].sy = topSy(scaleA)
-      HERO_B.scale = scaleB
-      HERO_B.sx = 0
-      HERO_B.sy = topSy(scaleB)
-      HERO_NOW.sx = 0
+      HERO_A.scale = scaleA
+      HERO_A.sy = topSy(scaleA)
+      // Room for the name at the bottom of the hero: the brain's lower edge just overlaps the top of the letters.
+      const nameFont = Math.min(176, Math.max(72, 0.12 * vw))
+      const nameTop = vh - 64 - nameFont
+      HERO_A.scale2 = Math.max(0.8, Math.min(scaleA, (nameTop + 0.3 * nameFont - 64 - gap) / (0.5 * vh)))
+      HERO_A.sy2 = topSy(HERO_A.scale2)
+      // At the end of the hero the brain has moved over to the right to make room for the text, which is
+      // where the first section picks it up.
+      HERO_B.scale = Math.min(1.0, fitH, fitW)
+      HERO_B.sx = 0.25
+      HERO_B.sy = 0.02
       invalidate()
     }
     measure()
@@ -258,13 +424,15 @@ function Particles({ onReady }: { onReady: () => void }) {
     return () => {
       mq.removeEventListener("change", sync)
       window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerdown", down)
       document.documentElement.removeEventListener("pointerleave", leave)
       ro.disconnect()
+      delete html.dataset.scribe
       window.removeEventListener("resize", measure)
       window.removeEventListener("scroll", wake)
       unsubscribe()
     }
-  }, [invalidate, uniforms, backdropUniforms])
+  }, [invalidate, uniforms, backdropUniforms, laneUniforms])
 
   useFrame((state, dt) => {
     const m = material.current
@@ -297,19 +465,21 @@ function Particles({ onReady }: { onReady: () => void }) {
     // --- Intro: dots assemble into the brain once, then stay.
     // The brain assembles from a blinking spark as you scroll. If you don't scroll, it starts by itself
     // after a moment, so the page is never left empty.
+    // A beam first draws a live signal trace across the screen, then the trace lifts off into the brain.
     if (!still) {
       idle.current += step
       const byScroll = clamp01(window.scrollY / (state.size.height * 0.45))
-      const byTime = clamp01((idle.current - 1.6) / 3.4)
-      const target = Math.max(byScroll, byTime)
+      const traceTarget = Math.max(clamp01((idle.current - 0.7) / 1.5), clamp01(byScroll * 3))
+      traceT.current = Math.max(traceT.current, damp(traceT.current, traceTarget, 6))
+      const target = Math.max(byScroll, clamp01((idle.current - 2.9) / 2.6))
       const next = intro.current + (target - intro.current) * (1 - Math.exp(-3 * step))
       intro.current = target - next < 0.002 ? target : Math.max(intro.current, next)
-    }
+    } else traceT.current = 1
     u.uIntro.value = intro.current
-    if (published.current !== intro.current) {
-      published.current = intro.current
-      document.documentElement.style.setProperty("--intro", intro.current.toFixed(3))
-    }
+    u.uTrace.value = traceT.current
+    settle.current = still ? 1 : damp(settle.current, intro.current > 0.9 ? 1 : 0, 1.6)
+    STOPS[0].scale = lerp(HERO_A.scale, HERO_A.scale2, settle.current)
+    STOPS[0].sy = lerp(HERO_A.sy, HERO_A.sy2, settle.current)
 
     // --- Scroll journey. t[i] is how far the move from stop i-1 to stop i has progressed.
     const vh = state.size.height
@@ -333,9 +503,10 @@ function Particles({ onReady }: { onReady: () => void }) {
     // Hero: pinned for a stretch of scrolling while the brain forms and the text appears; during that
     // time the brain settles from large (alone on screen) to a size that leaves room for the text.
     const heroRun = Math.max(0, (tops.current[0] || 0) - vh)
-    const heroT = still || heroRun === 0 ? 0 : smooth(heroRun * 0.4, heroRun * 0.92, y)
+    const heroT = still || heroRun === 0 ? 0 : smooth(heroRun * HERO_SLIDE[0], heroRun * HERO_SLIDE[1], y)
     HERO_NOW.scale = lerp(STOPS[0].scale, HERO_B.scale, heroT)
     HERO_NOW.sy = lerp(STOPS[0].sy, HERO_B.sy, heroT)
+    HERO_NOW.sx = lerp(STOPS[0].sx, HERO_B.sx, heroT)
     let sxB: number = HERO_NOW.sx
     let syB: number = HERO_NOW.sy
     let rotY = HERO_NOW.rotY
@@ -355,16 +526,33 @@ function Particles({ onReady }: { onReady: () => void }) {
 
     // Which region is in focus (continuous, so neighbours cross-fade), and how strongly.
     u.uRegion.value = t.slice(1).reduce((a, b) => a + b, 0) - 1
-    u.uSafe.value = damp(u.uSafe.value, still ? 0 : t[1], 6)
+    u.uSafe.value = damp(u.uSafe.value, still ? 0 : Math.max(t[1], heroT), 6)
     // Pulse once when the page arrives at a new section's patch.
     const patch = still || t[1] < 0.6 || t[6] > 0.4 ? -1 : Math.min(PATCHES.length - 1, Math.max(0, Math.round(u.uRegion.value)))
     if (patch !== lastPatch.current) {
+      const prev = lastPatch.current
       lastPatch.current = patch
       if (patch >= 0) {
-        arrive.current = 1
         u.uArriveCenter.value.set(0, PATCHES[patch].seed[1], PATCHES[patch].seed[0])
+        if (prev >= 0) {
+          // Travel from the section just left to the new one, then ripple on arrival.
+          u.uFireA.value.set(PATCHES[prev].seed[0], PATCHES[prev].seed[1])
+          u.uFireB.value.set(PATCHES[patch].seed[0], PATCHES[patch].seed[1])
+          fire.current = { t: 0, on: 1, pending: true }
+        } else arrive.current = 1
       }
     }
+    const fc = fire.current
+    if (fc.t < 1) fc.t = Math.min(1, fc.t + step / 0.75)
+    else {
+      fc.on = Math.max(0, fc.on - step / 0.35)
+      if (fc.pending) {
+        fc.pending = false
+        arrive.current = 1
+      }
+    }
+    u.uFireT.value = fc.t
+    u.uFireOn.value = still ? 0 : fc.on
     arrive.current = Math.max(0, arrive.current - step / 2.2)
     u.uArrive.value = arrive.current
     u.uFocusAmt.value = damp(u.uFocusAmt.value, still ? 0 : t[1] * (1 - t[6]), 6)
@@ -384,6 +572,8 @@ function Particles({ onReady }: { onReady: () => void }) {
       bu.uGlowAmt.value = still ? 0.08 : lerp(0.16, 0.115, u.uFocusAmt.value)
       bu.uAspect.value = state.size.width / state.size.height
       bu.uTime.value = clock.current
+      bu.uGrid.value = still ? 0 : smooth(0, 0.25, traceT.current) * (1 - smooth(0, 0.5, intro.current))
+      bu.uRes.value.set(state.size.width * state.viewport.dpr, state.size.height * state.viewport.dpr)
     }
     const dm = dust.current
     if (dm) {
@@ -405,6 +595,8 @@ function Particles({ onReady }: { onReady: () => void }) {
     u.uFlowAmount.value = 0
     u.uPulse.value = still ? 0 : 1
     u.uPixelRatio.value = state.viewport.dpr
+    u.uVisW.value = visW
+    u.uTraceY.value = HERO_A.sy * REF_H
     u.uSize.value = lerp(20, 12, d)
     u.uFocus.value = REF_Z
 
@@ -417,7 +609,7 @@ function Particles({ onReady }: { onReady: () => void }) {
     const ptr = pointer.current
     ptr.sx = damp(ptr.sx, still ? 0 : ptr.x, 3)
     ptr.sy = damp(ptr.sy, still ? 0 : ptr.y, 3)
-    const sway = still ? 0 : 0.35 * Math.sin(clock.current * 0.12) * (1 - 0.7 * t[1])
+    const sway = still ? 0 : 0.35 * Math.sin(clock.current * 0.12) * (1 - 0.7 * Math.max(t[1], heroT))
     g.position.x = damp(g.position.x, scratch.pos.x * free, 2.5)
     g.position.y = damp(g.position.y, scratch.pos.y * free, 2.5)
     g.position.z = damp(g.position.z, scratch.pos.z * free, 2.5)
@@ -433,7 +625,91 @@ function Particles({ onReady }: { onReady: () => void }) {
     const k = -state.camera.position.z / scratch.ray.z
     scratch.local.copy(state.camera.position).addScaledVector(scratch.ray, k)
     g.worldToLocal(scratch.local)
-    ;(u.uPointer.value as THREE.Vector3).copy(scratch.local)
+;(u.uPointer.value as THREE.Vector3).copy(scratch.local)
+    const ck = click.current
+    if (ck.pending) {
+      ck.pending = false
+      if (!still && d < 0.01) {
+        ck.amount = 1
+        u.uClickCenter.value.copy(scratch.local)
+      }
+    }
+    ck.amount = Math.max(0, ck.amount - step / 1.6)
+    u.uClick.value = ck.amount
+
+    // --- Scribe: dots leave the brain and write or draw each target as it comes into view.
+    {
+      const W = state.size.width
+      const kpx = REF_H / vh
+      const finish = (el: HTMLElement) => {
+        el.setAttribute("data-scribed", "")
+        done.current.add(el)
+      }
+      const flying = new Set(lanes.current.map((l) => l.el))
+      // Due: the hero name once the brain has formed, then each target as it scrolls into view.
+      if (!still && d < 0.01) {
+        for (const tg of targets.current) {
+          const free = lanes.current.findIndex((l) => l.el === null)
+          const mat = laneMat.current[free]
+          const geo = laneGeo.current[free]
+          if (free < 0 || !mat || !geo) break
+          const el = tg.el
+          if (done.current.has(el) || flying.has(el)) continue
+          const box = textBox(el)
+          const due = tg.hero ? intro.current > 0.9 : box.top < vh * DRAW_START && box.bottom > 64
+          if (!due) continue
+          if (box.bottom < 0 || box.top > vh) {
+            finish(el)
+            continue
+          }
+          const g2 = sampleGlyphs(el, box.height > 100 ? 3 : 1.5)
+          if (!g2) {
+            finish(el)
+            continue
+          }
+          fillScribe(laneData[free], g2, cloud.brain, tg.patch >= 0 ? byPatch[tg.patch] : null, g.matrixWorld, tg.hero ? SCRIBE_SPREAD : SLOW_SPREAD, W, vh, kpx)
+          for (const name of ["aStart", "aEnd", "aCtrl", "aRnd"]) geo.getAttribute(name).needsUpdate = true
+          // Dots fly in the region's color and land in the color of what they draw (colored metrics stay colored).
+          const su = mat.uniforms
+          const colored = el.classList.contains("text-kind")
+          if (colored) su.uWhite.value.set(getComputedStyle(el).color)
+          else su.uWhite.value.copy(tokenColor("--color-signal"))
+          su.uColor.value.copy(colored ? su.uWhite.value : tg.patch >= 0 ? u.uRegionColor.value[tg.patch] : u.uAccent.value)
+          const lane = lanes.current[free]
+          lane.el = el
+          lane.t0 = clock.current
+          lane.left = g2.left
+          lane.top = g2.top
+          const dur = tg.hero ? SCRIBE_DUR : SLOW_DUR
+          su.uDur.value = dur
+          lane.arrive = (tg.hero ? SCRIBE_SPREAD : SLOW_SPREAD) + 0.18 + dur
+          lane.paced = !tg.hero
+          flying.add(el)
+        }
+      }
+      lanes.current.forEach((lane, i) => {
+        const mat = laneMat.current[i]
+        if (!mat) return
+        const su = mat.uniforms
+        su.uPixelRatio.value = state.viewport.dpr
+        if (!lane.el) {
+          su.uFade.value = 1
+          return
+        }
+        // Follow the target as the page scrolls (or the hero slides it).
+        const box = textBox(lane.el)
+        // Whatever the timer says, the drawing is never behind the scroll: it is complete by the time the target
+        // reaches the middle of the screen (and still plays on its own timer if you stop scrolling).
+        const total = lane.arrive + TEXT_FADE
+        const byScroll = lane.paced ? total * clamp01((vh * DRAW_START - box.top) / (vh * (DRAW_START - DRAW_DONE))) : 0
+        const tNow = Math.max(clock.current - lane.t0, byScroll)
+        su.uT.value = tNow
+        su.uOffset.value.set((box.left - lane.left) * kpx, -(box.top - lane.top) * kpx, 0)
+        if (tNow > lane.arrive - (lane.paced ? 0.3 : 0.15) && !done.current.has(lane.el)) finish(lane.el)
+        su.uFade.value = clamp01((tNow - lane.arrive) / TEXT_FADE)
+        if (su.uFade.value >= 1) lane.el = null
+      })
+    }
 
     if (!announced.current) {
       announced.current = true
@@ -486,6 +762,33 @@ function Particles({ onReady }: { onReady: () => void }) {
           uniforms={dustUniforms}
         />
       </points>
+      {laneData.map((data, i) => (
+        <points key={i} frustumCulled={false} renderOrder={2}>
+          <bufferGeometry
+            ref={(el) => {
+              laneGeo.current[i] = el
+            }}
+          >
+            <bufferAttribute attach="attributes-position" args={[data.end, 3]} />
+            <bufferAttribute attach="attributes-aStart" args={[data.start, 3]} />
+            <bufferAttribute attach="attributes-aEnd" args={[data.end, 3]} />
+            <bufferAttribute attach="attributes-aCtrl" args={[data.ctrl, 3]} />
+            <bufferAttribute attach="attributes-aRnd" args={[data.rnd, 3]} />
+          </bufferGeometry>
+          <shaderMaterial
+            ref={(el) => {
+              laneMat.current[i] = el
+            }}
+            transparent
+            depthWrite={false}
+            depthTest={false}
+            blending={THREE.AdditiveBlending}
+            vertexShader={scribeVertex}
+            fragmentShader={scribeFragment}
+            uniforms={laneUniforms[i]}
+          />
+        </points>
+      ))}
     <group ref={group}>
       <points frustumCulled={false}>
         <bufferGeometry ref={geometry}>

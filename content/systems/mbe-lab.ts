@@ -14,10 +14,8 @@ const system: System = {
   metric: { value: "54%", label: "expert and novice separation" },
   summary:
     "An fNIRS preprocessing pipeline and a transfer-entropy framework that show how information moves between brain regions.",
-  bullets: [
-    "Designed an fNIRS brain-signal preprocessing pipeline using Butterworth filtering, PCA motion correction, and GLM regression; benchmarked against reference software on ASTaUND surgical-training data to establish the MBE Lab's data analysis workflow",
-    "Built a multivariate transfer-entropy framework using neural gas symbolization and PCA-compressed conditioning to measure information flow across brain regions, showing a 54% expert/novice separation to identify patterns informing surgical training",
-  ],
+  story:
+    "This research looks for patterns in brain activity that could inform surgical training. I designed the lab's fNIRS preprocessing pipeline (Butterworth filtering, PCA motion correction and GLM regression) and benchmarked it against reference software on a public surgical-training dataset of 13 participants. On top of it I built a multivariate transfer-entropy framework that measures information flow across brain regions, which improved accuracy in telling experts from novices by 54%. I presented the work at the Georgia Tech Undergraduate Spring Research Symposium and am now writing the paper.",
   tech: ["Python", "fNIRS", "Transfer entropy", "PCA", "GLM"],
   diagram: {
     nodes: [
