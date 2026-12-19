@@ -18,10 +18,10 @@ const system: System = {
   diagram: {
     nodes: [
       { id: "speech", label: "Speech", group: "input", icon: "mic" },
-      { id: "whisper", label: "Whisper", group: "model", icon: "model" },
+      { id: "whisper", label: "Whisper", group: "model", icon: "model", tag: "Thread 1", note: "Transcribes the speech. Runs at the same time as the two LLM threads instead of waiting for them." },
       { id: "rag", label: "RAG pipeline", group: "store", icon: "database", note: "Runtime cut by 80%." },
-      { id: "llm1", label: "LLM: Mermaid", group: "model", icon: "agent" },
-      { id: "llm2", label: "LLM: G-code", group: "model", icon: "agent", note: "Prompted to keep the G-code syntax consistent." },
+      { id: "llm1", label: "LLM: Mermaid", group: "model", icon: "agent", tag: "Thread 2", note: "Turns the transcript into a Mermaid diagram, in parallel with the other two threads." },
+      { id: "llm2", label: "LLM: G-code", group: "model", icon: "agent", tag: "Thread 3", note: "Writes the G-code, prompted to keep its syntax consistent, in parallel with the other two threads." },
       { id: "motors", label: "Motor controller", group: "process", icon: "gear" },
       { id: "robot", label: "Robot draws it", group: "output", icon: "robot" },
     ],

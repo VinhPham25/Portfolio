@@ -107,6 +107,15 @@ export function DiagramLabels({ layout, visible, selectedId, onSelect, dotted }:
               transitionDelay: visible && !active ? `${60 + n.index * 35}ms` : "0ms",
             }}
           >
+            {n.tag ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 flex-col items-center gap-1 text-kind"
+              >
+                <span className="font-mono text-xs whitespace-nowrap">{n.tag}</span>
+                <span className="block h-2 border-t border-r border-l border-current" style={{ width: layout.iconPx + 16 }} />
+              </span>
+            ) : null}
             <span
               className={`transition-colors duration-200 ease-out-expo ${on ? "text-signal" : "text-kind"}`}
               style={{ width: layout.iconPx, height: layout.iconPx }}

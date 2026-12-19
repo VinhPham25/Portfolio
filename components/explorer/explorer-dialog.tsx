@@ -173,7 +173,7 @@ export function ExplorerDialog({ systems }: { systems: System[] }) {
               <ol>
                 {system.diagram.nodes.map((n) => (
                   <li key={n.id}>
-                    {n.label} ({n.group}){n.note ? `: ${n.note}` : ""}
+                    {n.label}{n.tag ? `, ${n.tag}` : ""} ({n.group}){n.note ? `: ${n.note}` : ""}
                   </li>
                 ))}
               </ol>

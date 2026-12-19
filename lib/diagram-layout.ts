@@ -40,6 +40,7 @@ export type LayoutNode = {
   group: NodeGroup
   icon: IconName
   note?: string
+  tag?: string
   x: number
   y: number
   layer: number
@@ -194,6 +195,7 @@ export function layoutDiagram(d: Diagram, width: number, opts: LayoutOptions): L
       group: n.group,
       icon: n.icon ?? DEFAULT_ICON[n.group],
       note: n.note,
+      tag: n.tag,
       x: (c + 0.5) * colW,
       y: rowTop[r] + rh / 2 + (i - (ls.length - 1) / 2) * pitch - 12,
       layer: l,

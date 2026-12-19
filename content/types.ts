@@ -10,6 +10,8 @@ export type DiagramNode = {
   icon?: IconName
   /** Plain-language description shown when the node is opened. */
   note?: string
+  /** Short label drawn above the symbol inside a small bracket, for example "Thread 1". */
+  tag?: string
 }
 
 export type DiagramEdge = { from: string; to: string; label?: string }
