@@ -42,7 +42,7 @@ export function Contact() {
             </a>
           ))}
         </div>
-        <p className="mt-24 text-sm text-signal-3">Vinh Pham, Atlanta, GA</p>
+        <p className="mt-24 text-sm text-signal-3">Vinh Pham &middot; Austin, TX and Atlanta, GA</p>
       </div>
     </section>
   )
